@@ -1,0 +1,55 @@
+import logging
+from telegram import Update
+from telegram.ext import (
+    ApplicationBuilder,
+    CommandHandler,
+    MessageHandler,
+    ContextTypes,
+    filters
+)
+
+# TOKEN-kaaga waxaa lagu daray halkan
+TOKEN = "8824251084:AAEvHwdthWy_WzEOUcIqIZsBf9xrseET6d8"
+
+# Logging setup
+logging.basicConfig(
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    level=logging.INFO
+)
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    welcome_text = (
+        "👋 Welcome to TrustCheck Bot\n\n"
+        "Send me any Telegram bot link, website, or offer text.\n"
+        "I will analyze and give you a risk score:\n\n"
+        "🟢 Low Risk\n"
+        "🟡 Medium Risk\n"
+        "🔴 High Risk\n"
+    )
+    await update.message.reply_text(welcome_text)
+
+def analyze_risk(text: str) -> str:
+    text = text.lower()
+    score = 0
+    scam_keywords = ["invest", "profit", "double money", "guaranteed", "fast earnings", "no risk", "earn daily"]
+    
+    for word in scam_keywords:
+        if word in text:
+            score += 25
+            
+    if score >= 50: return "🔴 High Risk (Possible Scam)"
+    elif score >= 20: return "🟡 Medium Risk (Be Careful)"
+    else: return "🟢 Low Risk (Likely Safe)"
+
+async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_text = update.message.text
+    result = analyze_risk(user_text)
+    response = f"🔎 Analysis Result\n\nResult: {result}\n\n⚠️ Note: This is an automated analysis."
+    await update.message.reply_text(response)
+
+if __name__ == "__main__":
+    app = ApplicationBuilder().token(TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+    print("Bot is running...")
+    app.run_polling()
